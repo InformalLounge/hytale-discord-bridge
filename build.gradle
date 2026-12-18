@@ -1,0 +1,71 @@
+plugins {
+    id 'java'
+    id 'com.gradleup.shadow' version '9.6.1'
+}
+
+group = 'com.informallounge'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'hytale'
+        url = 'https://maven.hytale.com/release'
+    }
+}
+
+dependencies {
+    // Compiles against hytaleVersion from gradle.properties.
+    // To use a local server jar instead: -PhytaleServerJar=/path/to/HytaleServer.jar
+    def localServerJar = findProperty('hytaleServerJar')
+    if (localServerJar) {
+        compileOnly files(localServerJar)
+    } else {
+        compileOnly "com.hypixel.hytale:Server:${hytaleVersion}"
+    }
+
+    // Discord library, bundled into the jar. Voice support isn't needed, so its extra libraries are left out.
+    // Dependabot opens a pull request when a new version is out.
+    implementation('net.dv8tion:JDA:6.8.0') {
+        exclude module: 'opus-java'
+        exclude module: 'tink'
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+def modVersion = project.version.toString()
+processResources {
+    inputs.property 'version', modVersion
+    filesMatching('manifest.json') {
+        expand version: modVersion
+    }
+}
+
+// The mod ships as one jar with JDA inside. Bundled libraries are moved to a private package so they
+// can't clash with another mod that bundles a different version of the same library.
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.named('shadowJar') {
+    archiveBaseName = 'HytaleDiscordBridge'
+    archiveClassifier = ''
+    enableAutoRelocation = true
+    relocationPrefix = 'com.informallounge.discordbridge.lib'
+    // Service files from several libraries are merged, not dropped as duplicates.
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    mergeServiceFiles()
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/versions/*/module-info.class', 'module-info.class'
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}

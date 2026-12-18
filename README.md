@@ -1,0 +1,91 @@
+# Hytale Discord Bridge
+
+A Hytale server mod that links in-game chat with a Discord channel, in both directions. If other game servers post in the same channel (for example a Minecraft server running [DiscordSRV](https://github.com/DiscordSRV/DiscordSRV)), players on each server see each other's chat too.
+
+> [!NOTE]
+> This isn't meant to be a mainstream mod. We built it for our own use on the [Informal Lounge Hytale server](https://informallounge.com/hytale), so features and priorities follow what our server needs. We saw no reason to keep it private though, so you're welcome to use it, fork it, and change it however you like.
+
+## Features
+
+- **Hytale to Discord.** Chat is posted through a webhook under the player's name, with a tag showing where it came from: `[Hytale] Steve`.
+- **Discord to Hytale.** Messages from the channel show in game as `[External] Name: message`.
+- **Other game servers.** Posts from other servers' webhooks in the channel are shown in game the same way. Their own tag, such as `[LegacySMP]`, is removed in game, since `[External]` already says the message came from outside.
+- **Joins and leaves.** This server's joins and leaves are posted to Discord as green and red embeds. Joins, leaves and deaths posted by other servers are shown in game.
+- **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, so `@everyone` from game chat never pings anyone.
+- **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
+
+## Installing
+
+Download the latest jar from [Releases](https://github.com/InformalLounge/hytale-discord-bridge/releases/latest), put it in the server's `mods/` folder, and start the server once. It creates `config.json` in the mod's data folder (`mods/InformalLounge_HytaleDiscordBridge/`) and waits for you to fill it in.
+
+### Discord bot
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application and open **Bot**.
+2. Turn on **Message Content Intent**.
+3. Copy the bot token into `botToken` in `config.json`. Keep it secret; anyone with it can act as the bot.
+4. Invite the bot to your server (OAuth2 → URL Generator → scope `bot`) with **View Channels** and **Manage Webhooks**.
+5. Put the channel's ID in `channelId` (turn on Developer Mode in Discord, right-click the channel, Copy Channel ID), then restart the Hytale server.
+
+The mod creates its own webhook in the channel, named by `webhookName`.
+
+## Using it with DiscordSRV (Minecraft)
+
+Point both at the same channel, then in DiscordSRV's `config.yml`:
+
+```yaml
+# Show other servers' webhook posts in Minecraft. DiscordSRV still ignores its own webhook.
+DiscordChatChannelBlockWebhooks: false
+# Tag Minecraft players in Discord.
+Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %displayname%"
+# Remove the [Hytale] tag from names in Minecraft (add this to any filters you already have).
+DiscordChatChannelDiscordFilters: {"&6\\[Hytale\\] ": "&6"}
+```
+
+and in `messages.yml`, so messages from outside look the same in both games:
+
+```yaml
+DiscordToMinecraftChatMessageFormat: "&9&l[External] &6%name%%reply%&f: %message%"
+DiscordToMinecraftChatMessageFormatNoRole: "&9&l[External] &6%name%%reply%&f: %message%"
+```
+
+The filter matches the `&6` in front of `%name%` in the format above. If you change the format's name color, change the filter to match.
+
+The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`). DiscordSRV's join and leave embeds are shown in game. Hytale joins and leaves don't show in Minecraft, because DiscordSRV doesn't relay embeds.
+
+## Configuration
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `botToken` | | The bot's token. |
+| `channelId` | | The channel to bridge. |
+| `webhookName` | `Hytale Discord Bridge` | Name of the webhook the mod creates and posts through. |
+| `discordNamePrefix` | `[Hytale] ` | Put in front of player names in Discord. |
+| `discordServerName` | `[Hytale] Server` | Poster name for join and leave messages. |
+| `avatarUrl` | | Player avatar in Discord. `{uuid}` and `{name}` are filled in. Empty uses Discord's default. |
+| `serverAvatarUrl` | | Avatar for join and leave messages. |
+| `relayWebhookNamePrefixes` | `["DSRV "]` | Webhooks whose posts are shown in game, by the start of their name. |
+| `relayWebhookIds` | `[]` | More webhooks to show in game, by ID. |
+| `relayBotIds` | `[]` | Bots to show in game, by user ID. Other bots are ignored. |
+| `stripNamePattern` | `^\[[^\]]{1,32}\]\s*` | Removed from the start of relayed webhook names, so `[LegacySMP] Steve` shows as `Steve`. Empty keeps names as they are. |
+| `joinLeaveMessages` | `true` | Share joins and leaves. |
+| `maxInGameLength` | `256` | Longer messages from Discord are cut off in game. |
+| `inGame` | | Prefix text, whether it's bold, and the colors (hex) of the prefix, name, separator, message and server events. |
+| `discord` | | Join and leave text (`{name}` is the player) and embed colors. |
+
+The file is rewritten on every start, so settings added by an update appear in it with their defaults. Changes take effect after a restart.
+
+## Building
+
+Requires Java 25.
+
+```sh
+./gradlew build
+```
+
+The jar is written to `build/libs/`, with the Discord library ([JDA](https://github.com/discord-jda/JDA)) bundled inside it. The mod compiles against the Hytale server version set by `hytaleVersion` in `gradle.properties`, downloaded from Hytale's Maven repository. To build against a local server jar instead, add `-PhytaleServerJar=/path/to/HytaleServer.jar`.
+
+Pushing a `v*` tag (e.g. `v1.0.0`) builds the mod and publishes a GitHub release. A daily workflow opens an issue when a new Hytale version is released, saying whether the mod still builds against it. Dependabot opens pull requests for new JDA versions.
+
+## AI usage
+
+This mod was developed with the help of [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant. We understand the downsides of AI and do not use AI for any creative work, but rather strictly as a tool to assist in developing our software tools. More information can be found on our [website](https://informallounge.com/dev).

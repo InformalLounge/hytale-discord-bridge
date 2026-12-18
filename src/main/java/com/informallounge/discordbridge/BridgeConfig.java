@@ -1,0 +1,146 @@
+package com.informallounge.discordbridge;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Settings, read from {@code config.json} in the mod's data folder. Missing fields keep the defaults below,
+ * and the file is rewritten on every start so new settings show up in it after an update.
+ */
+public class BridgeConfig {
+
+    /** Discord bot token. Needs the Message Content intent and the Manage Webhooks permission in the channel. */
+    public String botToken = "";
+
+    /** ID of the Discord channel to bridge. */
+    public String channelId = "";
+
+    /** Webhook the mod creates in the channel and posts through. Found again by this name on every start. */
+    public String webhookName = "Hytale Discord Bridge";
+
+    /** Put in front of player names in Discord, so people can see which game a message came from. */
+    public String discordNamePrefix = "[Hytale] ";
+
+    /** Poster name for join and leave messages in Discord. */
+    public String discordServerName = "[Hytale] Server";
+
+    /** Avatar for players in Discord. {uuid} and {name} are filled in. Empty uses Discord's default avatar. */
+    public String avatarUrl = "";
+
+    /** Avatar for join and leave messages in Discord. Empty uses the webhook's own avatar. */
+    public String serverAvatarUrl = "";
+
+    /**
+     * Webhooks whose posts are shown in game, matched by the start of the webhook's name. Other game servers
+     * post through these. "DSRV " matches the webhook DiscordSRV (Minecraft) creates.
+     */
+    public List<String> relayWebhookNamePrefixes = new ArrayList<>(List.of("DSRV "));
+
+    /** Extra webhooks to show in game, by ID. */
+    public List<String> relayWebhookIds = new ArrayList<>();
+
+    /** Bots (not webhooks) to show in game, by user ID. Other bots are ignored. */
+    public List<String> relayBotIds = new ArrayList<>();
+
+    /**
+     * Removed from the start of names posted by relayed webhooks, so "[LegacySMP] Steve" shows in game as
+     * "Steve". The [External] tag already says the message came from outside. Empty keeps names as they are.
+     */
+    public String stripNamePattern = "^\\[[^\\]]{1,32}\\]\\s*";
+
+    /** Share joins and leaves: post this server's to Discord, and show relayed servers' in game. */
+    public boolean joinLeaveMessages = true;
+
+    /** Longest message shown in game. Longer ones are cut off. */
+    public int maxInGameLength = 256;
+
+    public InGame inGame = new InGame();
+
+    /** How messages from outside look in game. Colors are hex, like #5555FF. */
+    public static class InGame {
+        public String prefix = "[External] ";
+        public String prefixColor = "#5555FF";
+        public boolean prefixBold = true;
+        public String nameColor = "#FFAA00";
+        public String separator = ": ";
+        public String separatorColor = "#FFFFFF";
+        public String messageColor = "#FFFFFF";
+        /** Joins, leaves and other server events from relayed servers. */
+        public String eventColor = "#FFFF55";
+    }
+
+    public JoinLeave discord = new JoinLeave();
+
+    /** How this server's joins and leaves look in Discord. {name} is the player's name. */
+    public static class JoinLeave {
+        public String joinText = "{name} joined the server";
+        public String leaveText = "{name} left the server";
+        public String joinColor = "#00FF00";
+        public String leaveColor = "#FF0000";
+    }
+
+    public boolean isConfigured() {
+        return !this.botToken.isBlank() && !this.channelId.isBlank();
+    }
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** Reads the file, or creates it with defaults, and writes it back with any new settings filled in. */
+    public static BridgeConfig loadOrCreate(Path file) throws IOException {
+        BridgeConfig config = null;
+        if (Files.exists(file)) {
+            try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
+                config = GSON.fromJson(reader, BridgeConfig.class);
+            }
+        }
+        if (config == null) {
+            config = new BridgeConfig();
+        }
+        config.fillMissing();
+        Files.createDirectories(file.getParent());
+        Path temp = file.resolveSibling(file.getFileName() + ".tmp");
+        try (Writer writer = Files.newBufferedWriter(temp, StandardCharsets.UTF_8)) {
+            GSON.toJson(config, writer);
+        }
+        Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        return config;
+    }
+
+    /** Gson leaves fields that are written as null in the file as null; put the defaults back. */
+    private void fillMissing() {
+        BridgeConfig d = new BridgeConfig();
+        if (this.botToken == null) this.botToken = d.botToken;
+        if (this.channelId == null) this.channelId = d.channelId;
+        if (this.webhookName == null || this.webhookName.isBlank()) this.webhookName = d.webhookName;
+        if (this.discordNamePrefix == null) this.discordNamePrefix = d.discordNamePrefix;
+        if (this.discordServerName == null || this.discordServerName.isBlank()) this.discordServerName = d.discordServerName;
+        if (this.avatarUrl == null) this.avatarUrl = d.avatarUrl;
+        if (this.serverAvatarUrl == null) this.serverAvatarUrl = d.serverAvatarUrl;
+        if (this.relayWebhookNamePrefixes == null) this.relayWebhookNamePrefixes = d.relayWebhookNamePrefixes;
+        if (this.relayWebhookIds == null) this.relayWebhookIds = d.relayWebhookIds;
+        if (this.relayBotIds == null) this.relayBotIds = d.relayBotIds;
+        if (this.stripNamePattern == null) this.stripNamePattern = d.stripNamePattern;
+        if (this.maxInGameLength <= 0) this.maxInGameLength = d.maxInGameLength;
+        if (this.inGame == null) this.inGame = d.inGame;
+        if (this.inGame.prefix == null) this.inGame.prefix = d.inGame.prefix;
+        if (this.inGame.prefixColor == null) this.inGame.prefixColor = d.inGame.prefixColor;
+        if (this.inGame.nameColor == null) this.inGame.nameColor = d.inGame.nameColor;
+        if (this.inGame.separator == null) this.inGame.separator = d.inGame.separator;
+        if (this.inGame.separatorColor == null) this.inGame.separatorColor = d.inGame.separatorColor;
+        if (this.inGame.messageColor == null) this.inGame.messageColor = d.inGame.messageColor;
+        if (this.inGame.eventColor == null) this.inGame.eventColor = d.inGame.eventColor;
+        if (this.discord == null) this.discord = d.discord;
+        if (this.discord.joinText == null) this.discord.joinText = d.discord.joinText;
+        if (this.discord.leaveText == null) this.discord.leaveText = d.discord.leaveText;
+        if (this.discord.joinColor == null) this.discord.joinColor = d.discord.joinColor;
+        if (this.discord.leaveColor == null) this.discord.leaveColor = d.discord.leaveColor;
+    }
+}

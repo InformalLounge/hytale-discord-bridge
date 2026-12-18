@@ -1,0 +1,9 @@
+{
+  "Group": "InformalLounge",
+  "Name": "HytaleDiscordBridge",
+  "Version": "${version}",
+  "Description": "Two-way chat between a Hytale server and a Discord channel, shared with other game servers in the same channel.",
+  "Authors": [{ "Name": "Informal Lounge" }],
+  "Main": "com.informallounge.discordbridge.DiscordBridgePlugin",
+  "ServerVersion": "*"
+}

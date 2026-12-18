@@ -1,0 +1,11 @@
+# Opens pull requests when JDA (the Discord library) or the GitHub Actions used by the workflows have updates.
+version: 2
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
