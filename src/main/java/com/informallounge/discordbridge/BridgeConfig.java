@@ -32,17 +32,14 @@ public class BridgeConfig {
     /** Put in front of player names in Discord, so people can see which game a message came from. */
     public String discordNamePrefix = "[Hytale] ";
 
-    /** Poster name for join and leave messages in Discord. */
-    public String discordServerName = "[Hytale] Server";
+    /** This server's name, used in join and leave messages: "joined Hytale". */
+    public String serverName = "Hytale";
 
     /**
      * Avatar for players in Discord. {uuid} and {name} are filled in. The default is the player's Hytale head from
      * Crafthead (crafthead.net). Empty uses Discord's default avatar.
      */
     public String avatarUrl = "https://crafthead.net/hytale/avatar/{uuid}";
-
-    /** Avatar for join and leave messages in Discord. Empty uses the webhook's own avatar. */
-    public String serverAvatarUrl = "";
 
     /**
      * Webhooks whose posts are shown in game, matched by the start of the webhook's name. Other game servers
@@ -85,12 +82,14 @@ public class BridgeConfig {
 
     public JoinLeave discord = new JoinLeave();
 
-    /** How this server's joins and leaves look in Discord. {name} is the player's name. */
+    /**
+     * This server's joins and leaves, posted to Discord in italics under the player's name and avatar. {server} is
+     * serverName. Other servers' italic-only posts (like DiscordSRV's "*joined LegacySMP*") are shown in game as
+     * "[External] Name joined LegacySMP".
+     */
     public static class JoinLeave {
-        public String joinText = "{name} joined the server";
-        public String leaveText = "{name} left the server";
-        public String joinColor = "#00FF00";
-        public String leaveColor = "#FF0000";
+        public String joinText = "joined {server}";
+        public String leaveText = "left {server}";
     }
 
     public boolean isConfigured() {
@@ -127,9 +126,8 @@ public class BridgeConfig {
         if (this.channelId == null) this.channelId = d.channelId;
         if (this.webhookName == null || this.webhookName.isBlank()) this.webhookName = d.webhookName;
         if (this.discordNamePrefix == null) this.discordNamePrefix = d.discordNamePrefix;
-        if (this.discordServerName == null || this.discordServerName.isBlank()) this.discordServerName = d.discordServerName;
+        if (this.serverName == null || this.serverName.isBlank()) this.serverName = d.serverName;
         if (this.avatarUrl == null) this.avatarUrl = d.avatarUrl;
-        if (this.serverAvatarUrl == null) this.serverAvatarUrl = d.serverAvatarUrl;
         if (this.relayWebhookNamePrefixes == null) this.relayWebhookNamePrefixes = d.relayWebhookNamePrefixes;
         if (this.relayWebhookIds == null) this.relayWebhookIds = d.relayWebhookIds;
         if (this.relayBotIds == null) this.relayBotIds = d.relayBotIds;
@@ -146,7 +144,5 @@ public class BridgeConfig {
         if (this.discord == null) this.discord = d.discord;
         if (this.discord.joinText == null) this.discord.joinText = d.discord.joinText;
         if (this.discord.leaveText == null) this.discord.leaveText = d.discord.leaveText;
-        if (this.discord.joinColor == null) this.discord.joinColor = d.discord.joinColor;
-        if (this.discord.leaveColor == null) this.discord.leaveColor = d.discord.leaveColor;
     }
 }

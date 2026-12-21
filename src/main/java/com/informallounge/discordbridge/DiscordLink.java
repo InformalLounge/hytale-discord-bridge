@@ -8,9 +8,9 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
-import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.Permission;
@@ -49,6 +49,9 @@ public class DiscordLink extends ListenerAdapter {
     }
 
     private static final long WEBHOOK_REFRESH_MS = TimeUnit.MINUTES.toMillis(1);
+
+    /** A post that is only italic text: *joined LegacySMP* or _joined LegacySMP_. */
+    private static final Pattern ITALIC_ONLY = Pattern.compile("\\*([^*]+)\\*|_([^_]+)_");
 
     private final BridgeConfig config;
     private final HytaleLogger logger;
@@ -186,6 +189,15 @@ public class DiscordLink extends ListenerAdapter {
         if (this.stripName != null) {
             name = this.stripName.matcher(name).replaceFirst("");
         }
+        Matcher italic = ITALIC_ONLY.matcher(message.getContentRaw().strip());
+        if (italic.matches() && message.getAttachments().isEmpty()) {
+            // Another server's join or leave, like "*joined LegacySMP*".
+            if (this.config.joinLeaveMessages) {
+                String text = italic.group(1) != null ? italic.group(1) : italic.group(2);
+                this.sink.event(Sanitizer.toGame(name + " " + text.strip(), this.config.maxInGameLength));
+            }
+            return;
+        }
         if (!message.getContentRaw().isBlank() || !message.getAttachments().isEmpty()) {
             this.relayChat(name, message);
             return;
@@ -243,28 +255,29 @@ public class DiscordLink extends ListenerAdapter {
     }
 
     public void sendJoin(UUID uuid, String playerName) {
-        this.sendEvent(uuid, playerName, this.config.discord.joinText, this.config.discord.joinColor);
+        this.sendEvent(uuid, playerName, this.config.discord.joinText);
     }
 
     public void sendLeave(UUID uuid, String playerName) {
-        this.sendEvent(uuid, playerName, this.config.discord.leaveText, this.config.discord.leaveColor);
+        this.sendEvent(uuid, playerName, this.config.discord.leaveText);
     }
 
-    private void sendEvent(UUID uuid, String playerName, String template, String color) {
+    /**
+     * Posts a join or leave as an italic message from the player, like "*joined Hytale*". It's a text message rather
+     * than an embed so other servers' bridges pass it on; DiscordSRV ignores embeds.
+     */
+    private void sendEvent(UUID uuid, String playerName, String template) {
         Webhook target = this.webhook;
-        if (target == null || !this.config.joinLeaveMessages) {
+        String text = template.replace("{server}", this.config.serverName).strip();
+        if (target == null || !this.config.joinLeaveMessages || text.isEmpty()) {
             return;
         }
-        String avatar = this.avatarFor(uuid, playerName);
-        MessageEmbed embed = new EmbedBuilder()
-                .setColor(parseColor(color))
-                .setAuthor(template.replace("{name}", playerName), null, avatar.isEmpty() ? null : avatar)
-                .build();
-        var action = target.sendMessageEmbeds(embed)
-                .setUsername(Sanitizer.webhookName(this.config.discordServerName))
+        var action = target.sendMessage("*" + Sanitizer.defangMentions(text) + "*")
+                .setUsername(Sanitizer.webhookName(this.config.discordNamePrefix + playerName))
                 .setAllowedMentions(EnumSet.noneOf(Message.MentionType.class));
-        if (!this.config.serverAvatarUrl.isEmpty()) {
-            action = action.setAvatarUrl(this.config.serverAvatarUrl);
+        String avatar = this.avatarFor(uuid, playerName);
+        if (!avatar.isEmpty()) {
+            action = action.setAvatarUrl(avatar);
         }
         action.queue(null, error -> this.onSendFailed(error));
     }

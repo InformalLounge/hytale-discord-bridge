@@ -10,7 +10,7 @@ A Hytale server mod that links in-game chat with a Discord channel, in both dire
 - **Hytale to Discord.** Chat is posted through a webhook under the player's name and Hytale head, with a tag showing where it came from: `[Hytale] Steve`.
 - **Discord to Hytale.** Messages from the channel show in game as `[External] Name: message`.
 - **Other game servers.** Posts from other servers' webhooks in the channel are shown in game the same way. Their own tag, such as `[LegacySMP]`, is removed in game, since `[External]` already says the message came from outside.
-- **Joins and leaves.** This server's joins and leaves are posted to Discord as green and red embeds. Joins, leaves and deaths posted by other servers are shown in game.
+- **Joins and leaves.** This server's joins and leaves are posted to Discord as italic messages from the player, like `[Hytale] Steve: *joined Hytale*`, so other servers' bridges pass them on too. Other servers' joins and leaves posted the same way show in game as `[External] Steve joined LegacySMP`. Embeds from other servers, like DiscordSRV's death messages, are shown in game too.
 - **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, and `@everyone`, `@here` and mention codes are also broken up with an invisible character, so game chat never pings anyone.
 - **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
 
@@ -50,7 +50,23 @@ DiscordToMinecraftChatMessageFormatNoRole: "&9&l[External] &6%name%%reply%&f: %m
 
 DiscordSRV runs these filters over the whole line after filling in `%name%`, which is how the filter can remove the tag from the name. It matches the name color in front of `%name%` in the format above (`&6`, which DiscordSRV has already turned into `§6` by then). If you change the name color, change the `6` in the filter to match.
 
-The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`). DiscordSRV's join and leave embeds are shown in game. Hytale joins and leaves don't show in Minecraft, because DiscordSRV doesn't relay embeds.
+The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`).
+
+To share joins and leaves both ways, have DiscordSRV post them as italic text instead of embeds (DiscordSRV only passes text messages on to Minecraft, so Hytale's joins have to be text too). For each of `MinecraftPlayerJoinMessage`, `MinecraftPlayerFirstJoinMessage` and `MinecraftPlayerLeaveMessage` in `messages.yml`:
+
+```yaml
+MinecraftPlayerJoinMessage:
+  Enabled: true
+  Webhook:
+    Enable: true
+    AvatarUrl: "%embedavatarurl%"
+    Name: "[LegacySMP] %displaynamenoescapes%"
+  Content: "*joined LegacySMP*"        # "*joined LegacySMP for the first time*", "*left LegacySMP*"
+  Embed:
+    Enabled: false
+```
+
+Hytale joins then show in Minecraft as `[External] Steve: joined Hytale`.
 
 ## Configuration
 
@@ -60,9 +76,8 @@ The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV
 | `channelId` | | The channel to bridge. |
 | `webhookName` | `Hytale Chat Bridge` | Name of the webhook the mod creates and posts through. Discord refuses names containing "discord". |
 | `discordNamePrefix` | `[Hytale] ` | Put in front of player names in Discord. |
-| `discordServerName` | `[Hytale] Server` | Poster name for join and leave messages. |
+| `serverName` | `Hytale` | This server's name in join and leave messages. |
 | `avatarUrl` | Crafthead head | Player avatar in Discord. `{uuid}` and `{name}` are filled in. The default, `https://crafthead.net/hytale/avatar/{uuid}`, is the player's Hytale head from [Crafthead](https://crafthead.net). Empty uses Discord's default. |
-| `serverAvatarUrl` | | Avatar for join and leave messages. |
 | `relayWebhookNamePrefixes` | `["DSRV "]` | Webhooks whose posts are shown in game, by the start of their name. |
 | `relayWebhookIds` | `[]` | More webhooks to show in game, by ID. |
 | `relayBotIds` | `[]` | Bots to show in game, by user ID. Other bots are ignored. |
@@ -70,7 +85,7 @@ The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV
 | `joinLeaveMessages` | `true` | Share joins and leaves. |
 | `maxInGameLength` | `256` | Longer messages from Discord are cut off in game. |
 | `inGame` | | Prefix text, whether it's bold, and the colors (hex) of the prefix, name, separator, message and server events. |
-| `discord` | | Join and leave text (`{name}` is the player) and embed colors. |
+| `discord` | | Join and leave text, posted in italics. `{server}` is `serverName`. |
 
 The file is rewritten on every start, so settings added by an update appear in it with their defaults. Changes take effect after a restart.
 
