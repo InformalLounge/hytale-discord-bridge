@@ -75,7 +75,7 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         if: steps.versions.outputs.new == 'true'
 
       - name: Test build against the new version
