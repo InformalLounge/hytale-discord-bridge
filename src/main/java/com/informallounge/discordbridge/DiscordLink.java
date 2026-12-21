@@ -43,7 +43,11 @@ public class DiscordLink extends ListenerAdapter {
 
     /** Shown in game for a message from outside. */
     public interface InGameSink {
-        void chat(String name, String message);
+        /**
+         * @param server the server a relayed game posted from, like "LegacySMP", or null for someone chatting in
+         *               Discord itself
+         */
+        void chat(String server, String name, String message);
 
         void event(String text);
     }
@@ -59,7 +63,7 @@ public class DiscordLink extends ListenerAdapter {
     private final BridgeConfig config;
     private final HytaleLogger logger;
     private final InGameSink sink;
-    private final Pattern stripName;
+    private final Pattern serverTag;
 
     private volatile JDA jda;
     private volatile Webhook webhook;
@@ -71,14 +75,14 @@ public class DiscordLink extends ListenerAdapter {
         this.logger = logger;
         this.sink = sink;
         Pattern pattern = null;
-        if (!config.stripNamePattern.isBlank()) {
+        if (!config.serverTagPattern.isBlank()) {
             try {
-                pattern = Pattern.compile(config.stripNamePattern);
+                pattern = Pattern.compile(config.serverTagPattern);
             } catch (PatternSyntaxException e) {
-                logger.at(Level.WARNING).log("stripNamePattern isn't a valid regex, names will be shown as they are: %s", e.getMessage());
+                logger.at(Level.WARNING).log("serverTagPattern isn't a valid regex, names will be shown as they are: %s", e.getMessage());
             }
         }
-        this.stripName = pattern;
+        this.serverTag = pattern;
     }
 
     /** Connects in the background. Errors are logged; the game server keeps running either way. */
@@ -178,19 +182,27 @@ public class DiscordLink extends ListenerAdapter {
         }
         if (event.getAuthor().isBot() || event.getAuthor().isSystem()) {
             if (this.config.relayBotIds.contains(authorId)) {
-                this.relayChat(event.getAuthor().getEffectiveName(), event.getMessage());
+                this.relayChat(null, event.getAuthor().getEffectiveName(), event.getMessage());
             }
             return;
         }
         Member member = event.getMember();
         String name = member != null ? member.getEffectiveName() : event.getAuthor().getEffectiveName();
-        this.relayChat(name, event.getMessage());
+        this.relayChat(null, name, event.getMessage());
     }
 
     private void relayWebhookMessage(Message message) {
         String name = message.getAuthor().getName();
-        if (this.stripName != null) {
-            name = this.stripName.matcher(name).replaceFirst("");
+        String server = null;
+        if (this.serverTag != null) {
+            // "[LegacySMP] Steve" shows in game as the server's tag followed by "Steve".
+            Matcher tag = this.serverTag.matcher(name);
+            if (tag.lookingAt() && tag.end() < name.length()) {
+                if (tag.groupCount() >= 1 && tag.group(1) != null && !tag.group(1).isBlank()) {
+                    server = Sanitizer.toGame(tag.group(1).strip(), 32);
+                }
+                name = name.substring(tag.end());
+            }
         }
         Matcher event = EVENT.matcher(message.getContentRaw().strip());
         if (event.matches() && message.getAttachments().isEmpty()) {
@@ -201,7 +213,7 @@ public class DiscordLink extends ListenerAdapter {
             return;
         }
         if (!message.getContentRaw().isBlank() || !message.getAttachments().isEmpty()) {
-            this.relayChat(name, message);
+            this.relayChat(server, name, message);
             return;
         }
         // Join, leave and death messages arrive as embeds with no text.
@@ -219,7 +231,7 @@ public class DiscordLink extends ListenerAdapter {
         }
     }
 
-    private void relayChat(String name, Message message) {
+    private void relayChat(String server, String name, Message message) {
         String text = message.getContentDisplay();
         if (text.isBlank()) {
             if (!message.getAttachments().isEmpty()) {
@@ -234,7 +246,7 @@ public class DiscordLink extends ListenerAdapter {
         }
         text = Sanitizer.toGame(text, this.config.maxInGameLength);
         if (!text.isEmpty()) {
-            this.sink.chat(Sanitizer.toGame(name, 64), text);
+            this.sink.chat(server, Sanitizer.toGame(name, 64), text);
         }
     }
 

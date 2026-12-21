@@ -8,8 +8,8 @@ A Hytale server mod that links in-game chat with a Discord channel, in both dire
 ## Features
 
 - **Hytale to Discord.** Chat is posted through a webhook under the player's name and Hytale head, with a tag showing where it came from: `[Hytale] Steve`.
-- **Discord to Hytale.** Messages from the channel show in game as `[External] Name: message`.
-- **Other game servers.** Posts from other servers' webhooks in the channel are shown in game the same way. Their own tag, such as `[LegacySMP]`, is removed in game, since `[External]` already says the message came from outside.
+- **Discord to Hytale.** Messages from the channel show in game as `[Discord] Name: message`.
+- **Other game servers.** Posts from other servers' webhooks in the channel show in game under that server's tag, taken from the poster's name: `[LegacySMP] Steve: message`. The tag looks the same as `[Discord]`, so you can tell at a glance where each message came from.
 - **Joins and leaves.** This server's joins and leaves are posted to Discord as one small line under the server's tag and the player's avatar: `[Hytale]` — <sub>🟢 Steve joined Hytale</sub> (🔴 for leaves). They're text rather than embeds, so other servers' bridges pass them on too. Other servers' joins and leaves posted the same way show in game as a plain yellow line, like Minecraft's own: `Steve joined LegacySMP`. Embeds from other servers, like DiscordSRV's death messages, show the same way.
 - **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, and `@everyone`, `@here` and mention codes are also broken up with an invisible character, so game chat never pings anyone.
 - **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
@@ -37,18 +37,19 @@ Point both at the same channel, then in DiscordSRV's `config.yml`:
 DiscordChatChannelBlockWebhooks: false
 # Tag Minecraft players in Discord.
 Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %displayname%"
-# Remove the [Hytale] tag from names in Minecraft (add this to any filters you already have).
-DiscordChatChannelDiscordFilters: {"(?<=[&\\u00A7]6)\\[Hytale\\] ": ""}
+# Show Hytale's tag in Minecraft as the line's prefix: "[Discord] [Hytale] Steve: hi" becomes "[Hytale] Steve: hi"
+# (add this to any filters you already have).
+DiscordChatChannelDiscordFilters: {"[&\\u00A7]9[&\\u00A7]l\\[Discord\\] [&\\u00A7]6\\[(Hytale)\\] ": "\u00A79\u00A7l[$1] \u00A76"}
 ```
 
-and in `messages.yml`, so messages from outside look the same in both games:
+and in `messages.yml`, so messages look the same in both games:
 
 ```yaml
-DiscordToMinecraftChatMessageFormat: "&9&l[External] &6%name%%reply%&f: %message%"
-DiscordToMinecraftChatMessageFormatNoRole: "&9&l[External] &6%name%%reply%&f: %message%"
+DiscordToMinecraftChatMessageFormat: "&9&l[Discord] &6%name%%reply%&f: %message%"
+DiscordToMinecraftChatMessageFormatNoRole: "&9&l[Discord] &6%name%%reply%&f: %message%"
 ```
 
-DiscordSRV runs these filters over the whole line after filling in `%name%`, which is how the filter can remove the tag from the name. It matches the name color in front of `%name%` in the format above (`&6`, which DiscordSRV has already turned into `§6` by then). If you change the name color, change the `6` in the filter to match.
+DiscordSRV runs these filters over the whole line after filling in `%name%`, which is how the filter can swap `[Discord]` for the tag in the name. It matches the format above exactly, with its colors already turned into `§` codes by then. If you change the format's prefix or colors, change the filter to match. The filter lists the tags it trusts, `(Hytale)` here; add others with `|`, like `(Hytale|Palworld)`. A Discord member whose nickname starts with `[Hytale] ` would also show that way in Minecraft, since DiscordSRV can't tell them apart without a plugin. Hytale is safe from this: the mod only reads tags from webhook posts.
 
 The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`).
 
@@ -69,10 +70,10 @@ MinecraftPlayerJoinMessage:
 To show Hytale's joins in Minecraft as a plain yellow line (`Steve joined Hytale`) instead of chat, add two more entries to `DiscordChatChannelDiscordFilters` in `config.yml`. The first removes the `-# 🟢 ` from the text. The second turns the whole line yellow when the poster is just a server tag, like `[Hytale]`:
 
 ```yaml
-DiscordChatChannelDiscordFilters: {"(?<=[&\\u00A7]6)\\[Hytale\\] ": "", "^-# (?:\\x{1F7E2}|\\x{1F7E1}|\\x{1F534}) ": "", "[&\\u00A7]9[&\\u00A7]l\\[External\\] [&\\u00A7]6\\[[^\\]&\\u00A7]{1,32}\\][&\\u00A7]f: ": "\u00A7e"}
+DiscordChatChannelDiscordFilters: {"^-# (?:\\x{1F7E2}|\\x{1F7E1}|\\x{1F534}) ": "", "[&\\u00A7]9[&\\u00A7]l\\[Discord\\] [&\\u00A7]6\\[[^\\]&\\u00A7]{1,32}\\][&\\u00A7]f: ": "\u00A7e", "[&\\u00A7]9[&\\u00A7]l\\[Discord\\] [&\\u00A7]6\\[(Hytale)\\] ": "\u00A79\u00A7l[$1] \u00A76"}
 ```
 
-The last filter matches the format above; if you change its colors or prefix, change the filter to match.
+The last two filters match the format above; if you change its colors or prefix, change them to match. They don't get in each other's way: a join poster is just the tag (`[Hytale]` followed by `§f: `), while a chat poster has a space and a name after the tag.
 
 ## Configuration
 
@@ -87,10 +88,10 @@ The last filter matches the format above; if you change its colors or prefix, ch
 | `relayWebhookNamePrefixes` | `["DSRV "]` | Webhooks whose posts are shown in game, by the start of their name. |
 | `relayWebhookIds` | `[]` | More webhooks to show in game, by ID. |
 | `relayBotIds` | `[]` | Bots to show in game, by user ID. Other bots are ignored. |
-| `stripNamePattern` | `^\[[^\]]{1,32}\]\s*` | Removed from the start of relayed webhook names, so `[LegacySMP] Steve` shows as `Steve`. Empty keeps names as they are. |
+| `serverTagPattern` | `^\[([^\]]{1,32})\]\s*` | Finds the server's tag at the start of relayed webhook names, so `[LegacySMP] Steve` shows in game as the tag `[LegacySMP]` and the name `Steve`. The first group is the server's name. Empty keeps names as they are, under the `[Discord]` prefix. |
 | `joinLeaveMessages` | `true` | Share joins and leaves. |
 | `maxInGameLength` | `256` | Longer messages from Discord are cut off in game. |
-| `inGame` | | Prefix text, whether it's bold, and the colors (hex) of the prefix, name, separator, message and server events. |
+| `inGame` | | `prefix` for people in Discord (`[Discord] `), `serverPrefix` for other servers (`[{server}] `), whether they're bold, and the colors (hex) of the prefix, name, separator, message and server events. |
 | `discord` | | Join and leave text (`{name}` is the player, `{server}` is `serverName`) and the icon in front of each. |
 
 The file is rewritten on every start, so settings added by an update appear in it with their defaults. Changes take effect after a restart.

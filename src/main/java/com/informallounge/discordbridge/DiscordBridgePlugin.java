@@ -18,7 +18,8 @@ import javax.annotation.Nonnull;
  *
  * Hytale chat is posted to Discord through a webhook as "[Hytale] Name". Messages from the channel, and from
  * other game servers posting there (such as a Minecraft server running DiscordSRV), are shown in game as
- * "[External] Name: message". Joins and leaves are shared the same way.
+ * "[Discord] Name: message" or under the other server's tag, "[LegacySMP] Name: message". Joins and leaves are
+ * shared too.
  */
 public class DiscordBridgePlugin extends JavaPlugin {
 
@@ -45,8 +46,8 @@ public class DiscordBridgePlugin extends JavaPlugin {
 
         this.discord = new DiscordLink(this.config, this.getLogger(), new DiscordLink.InGameSink() {
             @Override
-            public void chat(String name, String message) {
-                broadcast(chatLine(name, message));
+            public void chat(String server, String name, String message) {
+                broadcast(chatLine(server, name, message));
             }
 
             @Override
@@ -87,10 +88,10 @@ public class DiscordBridgePlugin extends JavaPlugin {
         }
     }
 
-    private Message chatLine(String name, String text) {
+    private Message chatLine(String server, String name, String text) {
         BridgeConfig.InGame style = this.config.inGame;
         return Message.join(
-                this.prefix(),
+                this.prefix(server),
                 Message.raw(name).color(DiscordLink.parseColor(style.nameColor)),
                 Message.raw(style.separator).color(DiscordLink.parseColor(style.separatorColor)),
                 Message.raw(text).color(DiscordLink.parseColor(style.messageColor)));
@@ -101,9 +102,11 @@ public class DiscordBridgePlugin extends JavaPlugin {
         return Message.raw(text).color(DiscordLink.parseColor(this.config.inGame.eventColor));
     }
 
-    private Message prefix() {
+    /** The server's tag for relayed games, or the Discord prefix for people chatting in Discord. Same style for both. */
+    private Message prefix(String server) {
         BridgeConfig.InGame style = this.config.inGame;
-        return Message.raw(style.prefix).color(DiscordLink.parseColor(style.prefixColor)).bold(style.prefixBold);
+        String text = server == null ? style.prefix : style.serverPrefix.replace("{server}", server);
+        return Message.raw(text).color(DiscordLink.parseColor(style.prefixColor)).bold(style.prefixBold);
     }
 
     private static void broadcast(Message message) {

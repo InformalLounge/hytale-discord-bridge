@@ -54,10 +54,11 @@ public class BridgeConfig {
     public List<String> relayBotIds = new ArrayList<>();
 
     /**
-     * Removed from the start of names posted by relayed webhooks, so "[LegacySMP] Steve" shows in game as
-     * "Steve". The [External] tag already says the message came from outside. Empty keeps names as they are.
+     * Finds the server's tag at the start of names posted by relayed webhooks. "[LegacySMP] Steve" shows in game
+     * as the tag "[LegacySMP]" followed by "Steve". The first group is the server's name. Empty keeps names as
+     * they are and shows the Discord prefix instead.
      */
-    public String stripNamePattern = "^\\[[^\\]]{1,32}\\]\\s*";
+    public String serverTagPattern = "^\\[([^\\]]{1,32})\\]\\s*";
 
     /** Share joins and leaves: post this server's to Discord, and show relayed servers' in game. */
     public boolean joinLeaveMessages = true;
@@ -69,7 +70,10 @@ public class BridgeConfig {
 
     /** How messages from outside look in game. Colors are hex, like #5555FF. */
     public static class InGame {
-        public String prefix = "[External] ";
+        /** In front of messages from people chatting in Discord itself. */
+        public String prefix = "[Discord] ";
+        /** In front of messages relayed from another server. {server} is its name, like LegacySMP. */
+        public String serverPrefix = "[{server}] ";
         public String prefixColor = "#5555FF";
         public boolean prefixBold = true;
         public String nameColor = "#FFAA00";
@@ -137,10 +141,11 @@ public class BridgeConfig {
         if (this.relayWebhookNamePrefixes == null) this.relayWebhookNamePrefixes = d.relayWebhookNamePrefixes;
         if (this.relayWebhookIds == null) this.relayWebhookIds = d.relayWebhookIds;
         if (this.relayBotIds == null) this.relayBotIds = d.relayBotIds;
-        if (this.stripNamePattern == null) this.stripNamePattern = d.stripNamePattern;
+        if (this.serverTagPattern == null) this.serverTagPattern = d.serverTagPattern;
         if (this.maxInGameLength <= 0) this.maxInGameLength = d.maxInGameLength;
         if (this.inGame == null) this.inGame = d.inGame;
         if (this.inGame.prefix == null) this.inGame.prefix = d.inGame.prefix;
+        if (this.inGame.serverPrefix == null) this.inGame.serverPrefix = d.inGame.serverPrefix;
         if (this.inGame.prefixColor == null) this.inGame.prefixColor = d.inGame.prefixColor;
         if (this.inGame.nameColor == null) this.inGame.nameColor = d.inGame.nameColor;
         if (this.inGame.separator == null) this.inGame.separator = d.inGame.separator;
