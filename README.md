@@ -11,6 +11,7 @@ A Hytale server mod that links in-game chat with a Discord channel, in both dire
 - **Discord to Hytale.** Messages from the channel show in game as `[Discord] Name: message`.
 - **Other game servers.** Posts from other servers' webhooks in the channel show in game under that server's tag, taken from the poster's name: `[LegacySMP] Steve: message`. The tag looks the same as `[Discord]`, so you can tell at a glance where each message came from.
 - **Joins and leaves.** This server's joins and leaves are posted to Discord as one small line under the server's tag and the player's avatar: `[Hytale]` — <sub>🟢 Steve joined Hytale</sub> (🔴 for leaves). They're text rather than embeds, so other servers' bridges pass them on too. Other servers' joins and leaves posted the same way show in game as a plain yellow line, like Minecraft's own: `Steve joined LegacySMP`. Embeds from other servers, like DiscordSRV's death messages, show the same way.
+- **Player count in the channel description (optional).** Keeps `Hytale: 2` at the end of the channel's description and leaves the rest alone, so another server can keep its own count in front: `Players online - LegacySMP: 3, Hytale: 2`. It shows `Hytale: offline` when the server stops.
 - **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, and `@everyone`, `@here` and mention codes are also broken up with an invisible character, so game chat never pings anyone.
 - **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
 
@@ -75,6 +76,15 @@ DiscordChatChannelDiscordFilters: {"^-# (?:\\x{1F7E2}|\\x{1F7E1}|\\x{1F534}) ": 
 
 The last two filters match the format above; if you change its colors or prefix, change them to match. They don't get in each other's way: a join poster is just the tag (`[Hytale]` followed by `§f: `), while a chat poster has a space and a name after the tag.
 
+To share the channel description, have DiscordSRV write only its own count; the mod adds Hytale's on the end each time DiscordSRV changes it. In `messages.yml`:
+
+```yaml
+ChannelTopicUpdaterChatChannelTopicFormat: "Players online - LegacySMP: %playercount%"
+ChannelTopicUpdaterChatChannelTopicAtServerShutdownFormat: "Players online - LegacySMP: offline"
+```
+
+and turn on `channelTopic.enabled` in the mod's config. Discord allows two description changes per channel every 10 minutes, and DiscordSRV uses one of them every 10 minutes, so Hytale's count can lag by up to 10 minutes. Both servers can use the same Discord bot: DiscordSRV only touches webhooks it named itself, and each side recognises its own webhook.
+
 ## Configuration
 
 | Setting | Default | What it does |
@@ -92,6 +102,7 @@ The last two filters match the format above; if you change its colors or prefix,
 | `joinLeaveMessages` | `true` | Share joins and leaves. |
 | `maxInGameLength` | `256` | Longer messages from Discord are cut off in game. |
 | `inGame` | | `prefix` for people in Discord (`[Discord] `), `serverPrefix` for other servers (`[{server}] `), whether they're bold, and the colors (hex) of the prefix, name, separator, message and server events. |
+| `channelTopic` | off | `enabled`, `format` (`{server}: {online}`; `{max}` also works), `offlineFormat` (`{server}: offline`) and `joiner` (`, `). Keeps this server's count at the end of the channel description. Needs Manage Channels. |
 | `discord` | | Join and leave text (`{name}` is the player, `{server}` is `serverName`) and the icon in front of each. |
 
 The file is rewritten on every start, so settings added by an update appear in it with their defaults. Changes take effect after a restart.

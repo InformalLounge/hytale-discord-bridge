@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -19,6 +20,7 @@ import net.dv8tion.jda.api.entities.Message;
 import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.Webhook;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.events.channel.update.ChannelUpdateTopicEvent;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.events.session.ShutdownEvent;
@@ -64,16 +66,22 @@ public class DiscordLink extends ListenerAdapter {
     private final HytaleLogger logger;
     private final InGameSink sink;
     private final Pattern serverTag;
+    private final TopicUpdater topic;
 
     private volatile JDA jda;
     private volatile Webhook webhook;
     private volatile Set<String> relayWebhookIds = Set.of();
     private volatile long lastWebhookRefresh;
 
-    public DiscordLink(BridgeConfig config, HytaleLogger logger, InGameSink sink) {
+    /**
+     * @param online players on this server now, for the channel description
+     * @param max    this server's player limit, for the channel description
+     */
+    public DiscordLink(BridgeConfig config, HytaleLogger logger, InGameSink sink, IntSupplier online, IntSupplier max) {
         this.config = config;
         this.logger = logger;
         this.sink = sink;
+        this.topic = config.channelTopic.enabled ? new TopicUpdater(config, logger, this::channel, online, max) : null;
         Pattern pattern = null;
         if (!config.serverTagPattern.isBlank()) {
             try {
@@ -111,6 +119,9 @@ public class DiscordLink extends ListenerAdapter {
         if (current == null) {
             return;
         }
+        if (this.topic != null) {
+            this.topic.shutdown();
+        }
         current.shutdown();
         try {
             if (!current.awaitShutdown(5, TimeUnit.SECONDS)) {
@@ -135,6 +146,26 @@ public class DiscordLink extends ListenerAdapter {
         }
         this.refreshWebhooks(channel, true);
         this.logger.at(Level.INFO).log("Connected to Discord as %s, bridging #%s", event.getJDA().getSelfUser().getName(), channel.getName());
+        if (this.topic != null) {
+            if (!channel.getGuild().getSelfMember().hasPermission(channel, Permission.MANAGE_CHANNEL)) {
+                this.logger.at(Level.WARNING).log("The bot needs Manage Channels in #%s to show the player count in its description.", channel.getName());
+            }
+            this.topic.start();
+        }
+    }
+
+    @Override
+    public void onChannelUpdateTopic(ChannelUpdateTopicEvent event) {
+        if (this.topic != null && event.getChannel().getId().equals(this.config.channelId)) {
+            this.topic.topicChanged(event.getNewValue());
+        }
+    }
+
+    /** A player joined or left this server. */
+    public void playerCountChanged() {
+        if (this.topic != null) {
+            this.topic.countChanged();
+        }
     }
 
     @Override

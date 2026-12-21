@@ -102,6 +102,23 @@ public class BridgeConfig {
         public String leaveIcon = "\uD83D\uDD34";
     }
 
+    public ChannelTopic channelTopic = new ChannelTopic();
+
+    /**
+     * Shows this server's player count at the end of the channel's description, like "Players online - LegacySMP: 3,
+     * Hytale: 2". Whatever else is in the description stays, so another server can keep its own part in front (see
+     * the README for DiscordSRV). {server} is serverName, {online} the players online and {max} the player limit. The
+     * bot needs Manage Channels. Discord allows two description changes every 10 minutes, so the count can lag by
+     * up to 10 minutes when the description is busy.
+     */
+    public static class ChannelTopic {
+        public boolean enabled = false;
+        public String format = "{server}: {online}";
+        public String offlineFormat = "{server}: offline";
+        /** Between the rest of the description and this server's part. */
+        public String joiner = ", ";
+    }
+
     public boolean isConfigured() {
         return !this.botToken.isBlank() && !this.channelId.isBlank();
     }
@@ -144,6 +161,10 @@ public class BridgeConfig {
         if (this.serverTagPattern == null) this.serverTagPattern = d.serverTagPattern;
         if (this.maxInGameLength <= 0) this.maxInGameLength = d.maxInGameLength;
         if (this.inGame == null) this.inGame = d.inGame;
+        if (this.channelTopic == null) this.channelTopic = d.channelTopic;
+        if (this.channelTopic.format == null || this.channelTopic.format.isBlank()) this.channelTopic.format = d.channelTopic.format;
+        if (this.channelTopic.offlineFormat == null || this.channelTopic.offlineFormat.isBlank()) this.channelTopic.offlineFormat = d.channelTopic.offlineFormat;
+        if (this.channelTopic.joiner == null) this.channelTopic.joiner = d.channelTopic.joiner;
         if (this.inGame.prefix == null) this.inGame.prefix = d.inGame.prefix;
         if (this.inGame.serverPrefix == null) this.inGame.serverPrefix = d.inGame.serverPrefix;
         if (this.inGame.prefixColor == null) this.inGame.prefixColor = d.inGame.prefixColor;

@@ -1,6 +1,7 @@
 package com.informallounge.discordbridge;
 
 import com.hypixel.hytale.event.EventPriority;
+import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.event.events.player.PlayerChatEvent;
 import com.hypixel.hytale.server.core.event.events.player.PlayerConnectEvent;
@@ -54,7 +55,7 @@ public class DiscordBridgePlugin extends JavaPlugin {
             public void event(String text) {
                 broadcast(eventLine(text));
             }
-        });
+        }, DiscordBridgePlugin::onlinePlayers, () -> HytaleServer.get().getConfig().getMaxPlayers());
 
         this.getEventRegistry().registerAsyncGlobal(EventPriority.LAST, PlayerChatEvent.class, future ->
                 future.thenApply(event -> {
@@ -67,10 +68,12 @@ public class DiscordBridgePlugin extends JavaPlugin {
         this.getEventRegistry().registerGlobal(PlayerConnectEvent.class, event -> {
             PlayerRef player = event.getPlayerRef();
             this.discord.sendJoin(player.getUuid(), player.getUsername());
+            this.discord.playerCountChanged();
         });
         this.getEventRegistry().registerGlobal(PlayerDisconnectEvent.class, event -> {
             PlayerRef player = event.getPlayerRef();
             this.discord.sendLeave(player.getUuid(), player.getUsername());
+            this.discord.playerCountChanged();
         });
     }
 
@@ -107,6 +110,11 @@ public class DiscordBridgePlugin extends JavaPlugin {
         BridgeConfig.InGame style = this.config.inGame;
         String text = server == null ? style.prefix : style.serverPrefix.replace("{server}", server);
         return Message.raw(text).color(DiscordLink.parseColor(style.prefixColor)).bold(style.prefixBold);
+    }
+
+    private static int onlinePlayers() {
+        Universe universe = Universe.get();
+        return universe == null ? 0 : universe.getPlayers().size();
     }
 
     private static void broadcast(Message message) {
