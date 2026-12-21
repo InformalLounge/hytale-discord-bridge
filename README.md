@@ -121,7 +121,7 @@ Requires Java 25.
 
 The jar is written to `build/libs/`, with the Discord library ([JDA](https://github.com/discord-jda/JDA)) bundled inside it. The mod compiles against the Hytale server version set by `hytaleVersion` in `gradle.properties`, downloaded from Hytale's Maven repository. To build against a local server jar instead, add `-PhytaleServerJar=/path/to/HytaleServer.jar`.
 
-Pushing a `v*` tag (e.g. `v1.0.0`) builds the mod and publishes a GitHub release. A daily workflow opens an issue when a new Hytale version is released, saying whether the mod still builds against it. Dependabot opens pull requests for new JDA versions.
+Pushing a `v*` tag (e.g. `v1.0.0`) builds the mod and publishes a GitHub release. A daily workflow keeps one issue open while a newer Hytale version is out, saying whether the mod still builds against it. Later releases update that issue instead of opening another, and it closes itself once `hytaleVersion` is raised to match. Dependabot opens pull requests for new JDA versions.
 
 ## AI usage
 

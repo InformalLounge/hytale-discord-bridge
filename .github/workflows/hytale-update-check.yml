@@ -1,11 +1,19 @@
 name: Hytale update check
 
 # Once a day, look for a Hytale server release newer than hytaleVersion in gradle.properties.
-# If there is one, try building the mod against it and open an issue with the result.
+# If there is one, try building the mod against it and report the result in an issue.
+# An open update-check issue is updated in place (with a comment, so watchers are notified);
+# a new issue is opened only when none is open.
+# The issue closes itself once hytaleVersion reaches the version it tracks, so commits need no
+# "Closes #N". Pushing a change to gradle.properties runs the check right away.
+# rotom's game-updates check reads these issues (by title) for the dashboards' Alerts.
 on:
   schedule:
     - cron: '17 9 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [gradle.properties]
 
 jobs:
   check:
@@ -30,6 +38,21 @@ jobs:
             exit 1
           fi
 
+          # The newest open update-check issue, if any, and the Hytale version it tracks.
+          open=$(gh issue list --state open --limit 100 --json number,title \
+            --jq '[.[] | select(.title | test("^Hytale \\S+ is out \\(mod targets "))] | max_by(.number) // empty')
+          issue=$(jq -r '.number // empty' <<< "$open")
+          tracked=$(jq -r '.title // empty | capture("^Hytale (?<v>\\S+) is out").v' <<< "$open")
+          echo "Open update-check issue: ${issue:-none} ${tracked:+(tracks $tracked)}"
+
+          # Done once gradle.properties targets that version or newer: close it.
+          if [ -n "$issue" ] && [ "$(printf '%s\n%s\n' "$tracked" "$pinned" | sort -V | tail -n1)" = "$pinned" ]; then
+            gh issue close "$issue" --reason completed \
+              --comment "The mod now targets Hytale **$pinned** (\`hytaleVersion\` in \`gradle.properties\`), so this is done. Closed by the update check."
+            echo "Closed #$issue: the mod targets $pinned."
+            issue=""
+          fi
+
           newest=$(printf '%s\n%s\n' "$pinned" "$latest" | sort -V | tail -n1)
           title="Hytale $latest is out (mod targets $pinned)"
           if [ "$latest" = "$pinned" ] || [ "$newest" != "$latest" ]; then
@@ -41,6 +64,7 @@ jobs:
           else
             echo "new=true" >> "$GITHUB_OUTPUT"
           fi
+          echo "issue=$issue" >> "$GITHUB_OUTPUT"
           echo "pinned=$pinned" >> "$GITHUB_OUTPUT"
           echo "latest=$latest" >> "$GITHUB_OUTPUT"
           echo "title=$title" >> "$GITHUB_OUTPUT"
@@ -63,13 +87,14 @@ jobs:
           if [ $? -eq 0 ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; else echo "ok=false" >> "$GITHUB_OUTPUT"; fi
           tail -n 60 build.log
 
-      - name: Open issue
+      - name: Open or update issue
         if: steps.versions.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PINNED: ${{ steps.versions.outputs.pinned }}
           LATEST: ${{ steps.versions.outputs.latest }}
           TITLE: ${{ steps.versions.outputs.title }}
+          ISSUE: ${{ steps.versions.outputs.issue }}
           OK: ${{ steps.build.outputs.ok }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -91,4 +116,15 @@ jobs:
             echo
             echo "[Full log]($RUN_URL)"
           } > body.md
-          gh issue create --title "$TITLE" --body-file body.md
+
+          if [ -z "$ISSUE" ]; then
+            gh issue create --title "$TITLE" --body-file body.md
+            exit 0
+          fi
+
+          # Editing an issue sends no notification, so also comment, which keeps a history of the releases.
+          old_title=$(gh issue view "$ISSUE" --json title --jq .title)
+          if [ "$OK" = "true" ]; then result="✅ The mod builds against $LATEST without changes."
+          else result="❌ The mod does not build against $LATEST."; fi
+          gh issue edit "$ISSUE" --title "$TITLE" --body-file body.md
+          gh issue comment "$ISSUE" --body "Hytale **$LATEST** is out, so this issue now tracks it (it was: _${old_title}_). $result [Full log]($RUN_URL)"
