@@ -38,7 +38,7 @@ DiscordChatChannelBlockWebhooks: false
 # Tag Minecraft players in Discord.
 Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %displayname%"
 # Remove the [Hytale] tag from names in Minecraft (add this to any filters you already have).
-DiscordChatChannelDiscordFilters: {"&6\\[Hytale\\] ": "&6"}
+DiscordChatChannelDiscordFilters: {"(?<=[&\\u00A7]6)\\[Hytale\\] ": ""}
 ```
 
 and in `messages.yml`, so messages from outside look the same in both games:
@@ -48,7 +48,7 @@ DiscordToMinecraftChatMessageFormat: "&9&l[External] &6%name%%reply%&f: %message
 DiscordToMinecraftChatMessageFormatNoRole: "&9&l[External] &6%name%%reply%&f: %message%"
 ```
 
-The filter matches the `&6` in front of `%name%` in the format above. If you change the format's name color, change the filter to match.
+DiscordSRV runs these filters over the whole line after filling in `%name%`, which is how the filter can remove the tag from the name. It matches the name color in front of `%name%` in the format above (`&6`, which DiscordSRV has already turned into `§6` by then). If you change the name color, change the `6` in the filter to match.
 
 The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`). DiscordSRV's join and leave embeds are shown in game. Hytale joins and leaves don't show in Minecraft, because DiscordSRV doesn't relay embeds.
 
