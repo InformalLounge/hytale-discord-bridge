@@ -24,7 +24,7 @@ Download the latest jar from [Releases](https://github.com/InformalLounge/hytale
 1. In the [Discord Developer Portal](https://discord.com/developers/applications), create an application and open **Bot**.
 2. Turn on **Message Content Intent**.
 3. Copy the bot token into `botToken` in `config.json`. Keep it secret; anyone with it can act as the bot.
-4. Invite the bot to your server (OAuth2 → URL Generator → scope `bot`) with **View Channels** and **Manage Webhooks**.
+4. Invite the bot to your server (OAuth2 → URL Generator → scope `bot`) with **View Channels** and **Manage Webhooks** (plus **Manage Channels** if you turn on `channelTopic`).
 5. Put the channel's ID in `channelId` (turn on Developer Mode in Discord, right-click the channel, Copy Channel ID), then restart the Hytale server.
 
 The mod creates its own webhook in the channel, named by `webhookName`.
