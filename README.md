@@ -35,8 +35,8 @@ Point both at the same channel, then in DiscordSRV's `config.yml`:
 ```yaml
 # Show other servers' webhook posts in Minecraft. DiscordSRV still ignores its own webhook.
 DiscordChatChannelBlockWebhooks: false
-# Tag Minecraft players in Discord.
-Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %displayname%"
+# Tag Minecraft players in Discord. %username% is the plain name; %displayname% would include ranks and nicknames.
+Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %username%"
 # Show Hytale's tag in Minecraft as the line's prefix: "[Discord] [Hytale] Steve: hi" becomes "[Hytale] Steve: hi"
 # (add this to any filters you already have).
 DiscordChatChannelDiscordFilters: {"[&\\u00A7]9[&\\u00A7]l\\[Discord\\] [&\\u00A7]6\\[(Hytale)\\] ": "\u00A79\u00A7l[$1] \u00A76"}
