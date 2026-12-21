@@ -35,8 +35,8 @@ dependencies {
         exclude module: 'opus-java'
         exclude module: 'tink'
     }
-    // Sends JDA's log messages to Java logging, which Hytale's log picks up. Keep it on the same version as the
-    // slf4j-api JDA uses. Without it, JDA prints warnings about a missing logger on every start.
+    // Sends JDA's log messages to Java logging, which Hytale's server log picks up. Keep it on the same version as
+    // the slf4j-api JDA uses. Without it, JDA prints warnings about a missing logger on every start.
     implementation 'org.slf4j:slf4j-jdk14:2.0.20'
 }
 
