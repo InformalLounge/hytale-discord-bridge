@@ -35,8 +35,11 @@ public class BridgeConfig {
     /** Poster name for join and leave messages in Discord. */
     public String discordServerName = "[Hytale] Server";
 
-    /** Avatar for players in Discord. {uuid} and {name} are filled in. Empty uses Discord's default avatar. */
-    public String avatarUrl = "";
+    /**
+     * Avatar for players in Discord. {uuid} and {name} are filled in. The default is the player's Hytale head from
+     * Crafthead (crafthead.net). Empty uses Discord's default avatar.
+     */
+    public String avatarUrl = "https://crafthead.net/hytale/avatar/{uuid}";
 
     /** Avatar for join and leave messages in Discord. Empty uses the webhook's own avatar. */
     public String serverAvatarUrl = "";

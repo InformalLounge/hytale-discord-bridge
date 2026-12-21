@@ -34,11 +34,23 @@ public final class Sanitizer {
         if (!text.isEmpty() && startsLikeCommand(text)) {
             text = INVISIBLE + text;
         }
+        text = defangMentions(text);
         if (text.length() > DISCORD_MAX) {
             text = text.substring(0, DISCORD_MAX - 1) + "…";
         }
         return text;
     }
+
+    /**
+     * Breaks up @everyone, @here and mention codes such as {@code <@123>} or {@code <@&123>} with an invisible
+     * character, so they can never ping anyone even if Discord ignored the mentions-off setting on the post.
+     * They still read the same.
+     */
+    static String defangMentions(String text) {
+        return MASS_MENTION.matcher(text).replaceAll("@" + INVISIBLE + "$1").replace("<@", "<" + INVISIBLE + "@");
+    }
+
+    private static final Pattern MASS_MENTION = Pattern.compile("@(everyone|here)", Pattern.CASE_INSENSITIVE);
 
     /** Prepares a name for a Discord webhook post: 1 to 80 characters, without words Discord refuses. */
     public static String webhookName(String name) {

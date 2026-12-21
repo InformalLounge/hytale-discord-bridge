@@ -75,8 +75,17 @@ public class DiscordLink extends ListenerAdapter {
         this.stripName = pattern;
     }
 
+    /**
+     * JDA's loggers. They're kept here so Java logging doesn't drop the level set on them. The bundled libraries live
+     * under this mod's {@code lib} package (see build.gradle), so one parent logger covers all of them.
+     */
+    private static final java.util.logging.Logger LIBRARY_LOG =
+            java.util.logging.Logger.getLogger(DiscordLink.class.getPackageName() + ".lib");
+
     /** Connects in the background. Errors are logged; the game server keeps running either way. */
     public void start() {
+        // Only JDA's warnings and errors reach the server log, not its routine "connected" messages.
+        LIBRARY_LOG.setLevel(Level.WARNING);
         // No pings from anything this bot sends, as a second guard next to setAllowedMentions on each post.
         MessageRequest.setDefaultMentions(EnumSet.noneOf(Message.MentionType.class));
         try {

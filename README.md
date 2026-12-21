@@ -7,11 +7,11 @@ A Hytale server mod that links in-game chat with a Discord channel, in both dire
 
 ## Features
 
-- **Hytale to Discord.** Chat is posted through a webhook under the player's name, with a tag showing where it came from: `[Hytale] Steve`.
+- **Hytale to Discord.** Chat is posted through a webhook under the player's name and Hytale head, with a tag showing where it came from: `[Hytale] Steve`.
 - **Discord to Hytale.** Messages from the channel show in game as `[External] Name: message`.
 - **Other game servers.** Posts from other servers' webhooks in the channel are shown in game the same way. Their own tag, such as `[LegacySMP]`, is removed in game, since `[External]` already says the message came from outside.
 - **Joins and leaves.** This server's joins and leaves are posted to Discord as green and red embeds. Joins, leaves and deaths posted by other servers are shown in game.
-- **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, so `@everyone` from game chat never pings anyone.
+- **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, and `@everyone`, `@here` and mention codes are also broken up with an invisible character, so game chat never pings anyone.
 - **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
 
 ## Installing
@@ -61,7 +61,7 @@ The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV
 | `webhookName` | `Hytale Chat Bridge` | Name of the webhook the mod creates and posts through. Discord refuses names containing "discord". |
 | `discordNamePrefix` | `[Hytale] ` | Put in front of player names in Discord. |
 | `discordServerName` | `[Hytale] Server` | Poster name for join and leave messages. |
-| `avatarUrl` | | Player avatar in Discord. `{uuid}` and `{name}` are filled in. Empty uses Discord's default. |
+| `avatarUrl` | Crafthead head | Player avatar in Discord. `{uuid}` and `{name}` are filled in. The default, `https://crafthead.net/hytale/avatar/{uuid}`, is the player's Hytale head from [Crafthead](https://crafthead.net). Empty uses Discord's default. |
 | `serverAvatarUrl` | | Avatar for join and leave messages. |
 | `relayWebhookNamePrefixes` | `["DSRV "]` | Webhooks whose posts are shown in game, by the start of their name. |
 | `relayWebhookIds` | `[]` | More webhooks to show in game, by ID. |
