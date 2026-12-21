@@ -36,6 +36,10 @@ Point both at the same channel, then in DiscordSRV's `config.yml`:
 ```yaml
 # Show other servers' webhook posts in Minecraft. DiscordSRV still ignores its own webhook.
 DiscordChatChannelBlockWebhooks: false
+# Optional: no pings from Minecraft chat either, to match the mod, which never pings anyone from Hytale.
+# "@Name" stays plain text, and mention codes don't notify anyone.
+DiscordChatChannelTranslateMentions: false
+DiscordChatChannelAllowedMentions: [channel, emote]
 # Tag Minecraft players in Discord. %username% is the plain name; %displayname% would include ranks and nicknames.
 Experiment_WebhookChatMessageUsernameFormat: "[LegacySMP] %username%"
 # Show Hytale's tag in Minecraft as the line's prefix: "[Discord] [Hytale] Steve: hi" becomes "[Hytale] Steve: hi"
