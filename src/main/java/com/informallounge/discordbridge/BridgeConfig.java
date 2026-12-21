@@ -23,8 +23,11 @@ public class BridgeConfig {
     /** ID of the Discord channel to bridge. */
     public String channelId = "";
 
-    /** Webhook the mod creates in the channel and posts through. Found again by this name on every start. */
-    public String webhookName = "Hytale Discord Bridge";
+    /**
+     * Webhook the mod creates in the channel and posts through. Found again by this name on every start.
+     * Discord refuses webhook names containing "discord" or "clyde".
+     */
+    public String webhookName = "Hytale Chat Bridge";
 
     /** Put in front of player names in Discord, so people can see which game a message came from. */
     public String discordNamePrefix = "[Hytale] ";

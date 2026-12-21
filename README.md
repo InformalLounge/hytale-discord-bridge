@@ -58,7 +58,7 @@ The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV
 | --- | --- | --- |
 | `botToken` | | The bot's token. |
 | `channelId` | | The channel to bridge. |
-| `webhookName` | `Hytale Discord Bridge` | Name of the webhook the mod creates and posts through. |
+| `webhookName` | `Hytale Chat Bridge` | Name of the webhook the mod creates and posts through. Discord refuses names containing "discord". |
 | `discordNamePrefix` | `[Hytale] ` | Put in front of player names in Discord. |
 | `discordServerName` | `[Hytale] Server` | Poster name for join and leave messages. |
 | `avatarUrl` | | Player avatar in Discord. `{uuid}` and `{name}` are filled in. Empty uses Discord's default. |

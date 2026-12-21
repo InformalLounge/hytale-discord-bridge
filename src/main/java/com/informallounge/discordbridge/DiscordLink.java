@@ -126,7 +126,7 @@ public class DiscordLink extends ListenerAdapter {
             this.logger.at(Level.SEVERE).log("Discord rejected the bot token. Check botToken in config.json.");
         } else if (code == CloseCode.DISALLOWED_INTENTS) {
             this.logger.at(Level.SEVERE).log("Discord refused the connection: turn on Message Content Intent for the bot in the Developer Portal.");
-        } else if (code != null) {
+        } else if (code != null && code != CloseCode.GRACEFUL_CLOSE) {
             this.logger.at(Level.WARNING).log("Disconnected from Discord: %s", code.getMeaning());
         }
     }
@@ -282,12 +282,13 @@ public class DiscordLink extends ListenerAdapter {
     private void refreshWebhooks(TextChannel channel, boolean createOwn, Runnable then) {
         this.lastWebhookRefresh = System.currentTimeMillis();
         String selfId = channel.getJDA().getSelfUser().getId();
+        String ownName = Sanitizer.webhookName(this.config.webhookName);
         channel.retrieveWebhooks().queue(hooks -> {
             Webhook own = null;
             Set<String> relay = new HashSet<>(this.config.relayWebhookIds);
             for (Webhook hook : hooks) {
                 boolean mine = hook.getOwnerAsUser() != null && hook.getOwnerAsUser().getId().equals(selfId);
-                if (mine && hook.getName().equals(this.config.webhookName) && hook.getToken() != null) {
+                if (mine && hook.getName().equals(ownName) && hook.getToken() != null) {
                     own = hook;
                     continue;
                 }
@@ -297,11 +298,14 @@ public class DiscordLink extends ListenerAdapter {
                     }
                 }
             }
+            if (!relay.equals(this.relayWebhookIds)) {
+                this.logger.at(Level.INFO).log("Showing posts from %d other webhook(s) in game", relay.size());
+            }
             this.relayWebhookIds = Set.copyOf(relay);
             if (own != null) {
                 this.webhook = own;
             } else if (createOwn) {
-                channel.createWebhook(this.config.webhookName).queue(
+                channel.createWebhook(ownName).queue(
                         created -> {
                             this.webhook = created;
                             this.logger.at(Level.INFO).log("Created the \"%s\" webhook in #%s", created.getName(), channel.getName());
