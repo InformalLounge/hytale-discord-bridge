@@ -76,20 +76,26 @@ public class BridgeConfig {
         public String separator = ": ";
         public String separatorColor = "#FFFFFF";
         public String messageColor = "#FFFFFF";
-        /** Joins, leaves and other server events from relayed servers. */
+        /**
+         * Joins, leaves and deaths from other servers. Shown as a plain line in this color, without the prefix, like
+         * Minecraft's own join messages.
+         */
         public String eventColor = "#FFFF55";
     }
 
     public JoinLeave discord = new JoinLeave();
 
     /**
-     * This server's joins and leaves, posted to Discord in italics under the player's name and avatar. {server} is
-     * serverName. Other servers' italic-only posts (like DiscordSRV's "*joined LegacySMP*") are shown in game as
-     * "[External] Name joined LegacySMP".
+     * This server's joins and leaves, posted to Discord as a small subtext line ("-# ") under this server's tag and
+     * the player's avatar. {name} is the player and {server} is serverName. The icon goes in front, standing in for
+     * the green and red of an embed. Other servers' subtext posts (like "-# 🟢 Steve joined LegacySMP") are shown in
+     * game as a plain line in inGame.eventColor.
      */
     public static class JoinLeave {
-        public String joinText = "joined {server}";
-        public String leaveText = "left {server}";
+        public String joinText = "{name} joined {server}";
+        public String leaveText = "{name} left {server}";
+        public String joinIcon = "\uD83D\uDFE2";
+        public String leaveIcon = "\uD83D\uDD34";
     }
 
     public boolean isConfigured() {
@@ -144,5 +150,7 @@ public class BridgeConfig {
         if (this.discord == null) this.discord = d.discord;
         if (this.discord.joinText == null) this.discord.joinText = d.discord.joinText;
         if (this.discord.leaveText == null) this.discord.leaveText = d.discord.leaveText;
+        if (this.discord.joinIcon == null) this.discord.joinIcon = d.discord.joinIcon;
+        if (this.discord.leaveIcon == null) this.discord.leaveIcon = d.discord.leaveIcon;
     }
 }

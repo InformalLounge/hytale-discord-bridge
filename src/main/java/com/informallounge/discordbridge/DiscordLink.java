@@ -50,8 +50,11 @@ public class DiscordLink extends ListenerAdapter {
 
     private static final long WEBHOOK_REFRESH_MS = TimeUnit.MINUTES.toMillis(1);
 
-    /** A post that is only italic text: *joined LegacySMP* or _joined LegacySMP_. */
-    private static final Pattern ITALIC_ONLY = Pattern.compile("\\*([^*]+)\\*|_([^_]+)_");
+    /**
+     * Another server's join or leave: one subtext line ("-# "), with an optional emoji in front.
+     * Example: "-# 🟢 Steve joined LegacySMP".
+     */
+    private static final Pattern EVENT = Pattern.compile("-#\\s+(?:[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}]\\x{FE0F}?\\s*)?([^\\n]+)");
 
     private final BridgeConfig config;
     private final HytaleLogger logger;
@@ -189,12 +192,11 @@ public class DiscordLink extends ListenerAdapter {
         if (this.stripName != null) {
             name = this.stripName.matcher(name).replaceFirst("");
         }
-        Matcher italic = ITALIC_ONLY.matcher(message.getContentRaw().strip());
-        if (italic.matches() && message.getAttachments().isEmpty()) {
-            // Another server's join or leave, like "*joined LegacySMP*".
+        Matcher event = EVENT.matcher(message.getContentRaw().strip());
+        if (event.matches() && message.getAttachments().isEmpty()) {
             if (this.config.joinLeaveMessages) {
-                String text = italic.group(1) != null ? italic.group(1) : italic.group(2);
-                this.sink.event(Sanitizer.toGame(name + " " + text.strip(), this.config.maxInGameLength));
+                String text = Sanitizer.unescapeMarkdown(event.group(1).strip());
+                this.sink.event(Sanitizer.toGame(text, this.config.maxInGameLength));
             }
             return;
         }
@@ -255,25 +257,32 @@ public class DiscordLink extends ListenerAdapter {
     }
 
     public void sendJoin(UUID uuid, String playerName) {
-        this.sendEvent(uuid, playerName, this.config.discord.joinText);
+        this.sendEvent(uuid, playerName, this.config.discord.joinText, this.config.discord.joinIcon);
     }
 
     public void sendLeave(UUID uuid, String playerName) {
-        this.sendEvent(uuid, playerName, this.config.discord.leaveText);
+        this.sendEvent(uuid, playerName, this.config.discord.leaveText, this.config.discord.leaveIcon);
     }
 
     /**
-     * Posts a join or leave as an italic message from the player, like "*joined Hytale*". It's a text message rather
-     * than an embed so other servers' bridges pass it on; DiscordSRV ignores embeds.
+     * Posts a join or leave as one small subtext line under this server's tag, like "-# 🟢 Steve joined Hytale". It's
+     * text rather than an embed so other servers' bridges pass it on; DiscordSRV ignores embeds. Posting under the
+     * bare tag ("[Hytale]", not "[Hytale] Steve") is what lets DiscordSRV's filters show it in Minecraft as a plain
+     * yellow join line.
      */
-    private void sendEvent(UUID uuid, String playerName, String template) {
+    private void sendEvent(UUID uuid, String playerName, String template, String icon) {
         Webhook target = this.webhook;
-        String text = template.replace("{server}", this.config.serverName).strip();
+        String text = template
+                .replace("{name}", Sanitizer.escapeMarkdown(playerName))
+                .replace("{server}", this.config.serverName)
+                .strip();
         if (target == null || !this.config.joinLeaveMessages || text.isEmpty()) {
             return;
         }
-        var action = target.sendMessage("*" + Sanitizer.defangMentions(text) + "*")
-                .setUsername(Sanitizer.webhookName(this.config.discordNamePrefix + playerName))
+        String poster = this.config.discordNamePrefix.isBlank() ? this.config.serverName : this.config.discordNamePrefix.strip();
+        String line = "-# " + (icon.isBlank() ? "" : icon.strip() + " ") + Sanitizer.defangMentions(text);
+        var action = target.sendMessage(line)
+                .setUsername(Sanitizer.webhookName(poster))
                 .setAllowedMentions(EnumSet.noneOf(Message.MentionType.class));
         String avatar = this.avatarFor(uuid, playerName);
         if (!avatar.isEmpty()) {

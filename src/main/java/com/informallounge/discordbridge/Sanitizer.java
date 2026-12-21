@@ -50,6 +50,19 @@ public final class Sanitizer {
         return MASS_MENTION.matcher(text).replaceAll("@" + INVISIBLE + "$1").replace("<@", "<" + INVISIBLE + "@");
     }
 
+    private static final Pattern MARKDOWN = Pattern.compile("([\\\\*_~`|>])");
+    private static final Pattern ESCAPED_MARKDOWN = Pattern.compile("\\\\([\\\\*_~`|>])");
+
+    /** Escapes Discord formatting characters in a player name, so "Dan_Retro_Tech" isn't shown in italics. */
+    public static String escapeMarkdown(String text) {
+        return MARKDOWN.matcher(text).replaceAll("\\\\$1");
+    }
+
+    /** Undoes Discord escapes in text going into the game: "Dan\\_Retro" becomes "Dan_Retro". */
+    public static String unescapeMarkdown(String text) {
+        return ESCAPED_MARKDOWN.matcher(text).replaceAll("$1");
+    }
+
     private static final Pattern MASS_MENTION = Pattern.compile("@(everyone|here)", Pattern.CASE_INSENSITIVE);
 
     /** Prepares a name for a Discord webhook post: 1 to 80 characters, without words Discord refuses. */

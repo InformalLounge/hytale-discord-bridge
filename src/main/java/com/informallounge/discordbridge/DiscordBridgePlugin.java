@@ -96,10 +96,9 @@ public class DiscordBridgePlugin extends JavaPlugin {
                 Message.raw(text).color(DiscordLink.parseColor(style.messageColor)));
     }
 
+    /** Joins, leaves and deaths from other servers: a plain line, like Minecraft's own join messages. */
     private Message eventLine(String text) {
-        return Message.join(
-                this.prefix(),
-                Message.raw(text).color(DiscordLink.parseColor(this.config.inGame.eventColor)));
+        return Message.raw(text).color(DiscordLink.parseColor(this.config.inGame.eventColor));
     }
 
     private Message prefix() {

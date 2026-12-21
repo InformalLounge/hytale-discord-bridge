@@ -10,7 +10,7 @@ A Hytale server mod that links in-game chat with a Discord channel, in both dire
 - **Hytale to Discord.** Chat is posted through a webhook under the player's name and Hytale head, with a tag showing where it came from: `[Hytale] Steve`.
 - **Discord to Hytale.** Messages from the channel show in game as `[External] Name: message`.
 - **Other game servers.** Posts from other servers' webhooks in the channel are shown in game the same way. Their own tag, such as `[LegacySMP]`, is removed in game, since `[External]` already says the message came from outside.
-- **Joins and leaves.** This server's joins and leaves are posted to Discord as italic messages from the player, like `[Hytale] Steve: *joined Hytale*`, so other servers' bridges pass them on too. Other servers' joins and leaves posted the same way show in game as `[External] Steve joined LegacySMP`. Embeds from other servers, like DiscordSRV's death messages, are shown in game too.
+- **Joins and leaves.** This server's joins and leaves are posted to Discord as one small line under the server's tag and the player's avatar: `[Hytale]` — <sub>🟢 Steve joined Hytale</sub> (🔴 for leaves). They're text rather than embeds, so other servers' bridges pass them on too. Other servers' joins and leaves posted the same way show in game as a plain yellow line, like Minecraft's own: `Steve joined LegacySMP`. Embeds from other servers, like DiscordSRV's death messages, show the same way.
 - **Chat only, never commands.** Nothing from Discord is run as a command; it's only ever shown as chat. Messages sent to Discord that start with punctuation get an invisible character in front, so they can't trigger a bot command such as DiscordSRV's `!c`. Mentions are switched off, and `@everyone`, `@here` and mention codes are also broken up with an invisible character, so game chat never pings anyone.
 - **Configurable look.** The in-game prefix, colors and Discord tags are all set in `config.json`.
 
@@ -52,7 +52,7 @@ DiscordSRV runs these filters over the whole line after filling in `%name%`, whi
 
 The mod shows posts from DiscordSRV's webhook because its name starts with `DSRV ` (see `relayWebhookNamePrefixes`).
 
-To share joins and leaves both ways, have DiscordSRV post them as italic text instead of embeds (DiscordSRV only passes text messages on to Minecraft, so Hytale's joins have to be text too). For each of `MinecraftPlayerJoinMessage`, `MinecraftPlayerFirstJoinMessage` and `MinecraftPlayerLeaveMessage` in `messages.yml`:
+To share joins and leaves both ways, have DiscordSRV post them as subtext lines under the server's tag instead of embeds (DiscordSRV only passes text messages on to Minecraft, so Hytale's joins have to be text too). In `messages.yml`, for `MinecraftPlayerJoinMessage`, `MinecraftPlayerFirstJoinMessage` and `MinecraftPlayerLeaveMessage`:
 
 ```yaml
 MinecraftPlayerJoinMessage:
@@ -60,13 +60,19 @@ MinecraftPlayerJoinMessage:
   Webhook:
     Enable: true
     AvatarUrl: "%embedavatarurl%"
-    Name: "[LegacySMP] %displaynamenoescapes%"
-  Content: "*joined LegacySMP*"        # "*joined LegacySMP for the first time*", "*left LegacySMP*"
+    Name: "[LegacySMP]"
+  Content: "-# 🟢 %username% joined LegacySMP"   # first join: "-# 🟡 %username% joined LegacySMP for the first time", leave: "-# 🔴 %username% left LegacySMP"
   Embed:
     Enabled: false
 ```
 
-Hytale joins then show in Minecraft as `[External] Steve: joined Hytale`.
+To show Hytale's joins in Minecraft as a plain yellow line (`Steve joined Hytale`) instead of chat, add two more entries to `DiscordChatChannelDiscordFilters` in `config.yml`. The first removes the `-# 🟢 ` from the text. The second turns the whole line yellow when the poster is just a server tag, like `[Hytale]`:
+
+```yaml
+DiscordChatChannelDiscordFilters: {"(?<=[&\\u00A7]6)\\[Hytale\\] ": "", "^-# (?:\\x{1F7E2}|\\x{1F7E1}|\\x{1F534}) ": "", "[&\\u00A7]9[&\\u00A7]l\\[External\\] [&\\u00A7]6\\[[^\\]&\\u00A7]{1,32}\\][&\\u00A7]f: ": "\u00A7e"}
+```
+
+The last filter matches the format above; if you change its colors or prefix, change the filter to match.
 
 ## Configuration
 
@@ -85,7 +91,7 @@ Hytale joins then show in Minecraft as `[External] Steve: joined Hytale`.
 | `joinLeaveMessages` | `true` | Share joins and leaves. |
 | `maxInGameLength` | `256` | Longer messages from Discord are cut off in game. |
 | `inGame` | | Prefix text, whether it's bold, and the colors (hex) of the prefix, name, separator, message and server events. |
-| `discord` | | Join and leave text, posted in italics. `{server}` is `serverName`. |
+| `discord` | | Join and leave text (`{name}` is the player, `{server}` is `serverName`) and the icon in front of each. |
 
 The file is rewritten on every start, so settings added by an update appear in it with their defaults. Changes take effect after a restart.
 
