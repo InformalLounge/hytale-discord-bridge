@@ -88,12 +88,20 @@ public class DiscordLink extends ListenerAdapter {
         LIBRARY_LOG.setLevel(Level.WARNING);
         // No pings from anything this bot sends, as a second guard next to setAllowedMentions on each post.
         MessageRequest.setDefaultMentions(EnumSet.noneOf(Message.MentionType.class));
+        // JDA looks for its logging adapter through the thread's context class loader, which on a Hytale server can't
+        // see inside this mod's jar. Point it at the mod's own loader while JDA starts, or it falls back to printing
+        // warnings about a missing logger.
+        Thread thread = Thread.currentThread();
+        ClassLoader previous = thread.getContextClassLoader();
+        thread.setContextClassLoader(DiscordLink.class.getClassLoader());
         try {
             this.jda = JDABuilder.createLight(this.config.botToken, GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT)
                     .addEventListeners(this)
                     .build();
         } catch (Exception e) {
             this.logger.at(Level.SEVERE).log("Could not start the Discord bot: %s", e.getMessage());
+        } finally {
+            thread.setContextClassLoader(previous);
         }
     }
 
